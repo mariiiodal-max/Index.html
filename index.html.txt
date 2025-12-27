@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle Financeiro</title>
+<style>
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #0a0f1c;
+  color: #fff;
+}
+header {
+  padding: 20px;
+  background: linear-gradient(135deg,#1e3c72,#2a5298);
+}
+h1 {
+  margin: 0;
+  font-size: 20px;
+}
+#saldo {
+  font-size: 32px;
+  margin-top: 10px;
+}
+main {
+  padding: 15px;
+}
+input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+  margin-bottom: 15px;
+}
+.tabs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+}
+.tab {
+  background: #1c233a;
+  padding: 10px 15px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.list {
+  margin-top: 15px;
+}
+.item {
+  display: flex;
+  justify-content: space-between;
+  background: #12182b;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Saldo em Caixa</h1>
+  <div id="saldo">R$ 0</div>
+</header>
+
+<main>
+  <input id="entrada" placeholder="Ex: 200 mercado / vendi 500" />
+
+  <div class="tabs">
+    <div class="tab">Geral</div>
+    <div class="tab">Vendas</div>
+    <div class="tab">Mercado</div>
+    <div class="tab">Gasolina</div>
+    <div class="tab">Cigarro</div>
+    <div class="tab">Custo Produção</div>
+    <div class="tab">Outros</div>
+  </div>
+
+  <div class="list" id="lista"></div>
+</main>
+
+<script>
+let saldo = Number(localStorage.getItem("saldo")) || 0;
+let dados = JSON.parse(localStorage.getItem("dados")) || [];
+
+const saldoEl = document.getElementById("saldo");
+const listaEl = document.getElementById("lista");
+saldoEl.innerText = "R$ " + saldo;
+
+function salvar() {
+  localStorage.setItem("saldo", saldo);
+  localStorage.setItem("dados", JSON.stringify(dados));
+}
+
+function render() {
+  listaEl.innerHTML = "";
+  dados.slice().reverse().forEach(d => {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `<span>${d.desc}</span><strong>${d.valor > 0 ? "+" : ""}R$ ${Math.abs(d.valor)}</strong>`;
+    listaEl.appendChild(div);
+  });
+  saldoEl.innerText = "R$ " + saldo;
+}
+
+document.getElementById("entrada").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    const texto = e.target.value.toLowerCase();
+    const valor = parseInt(texto.match(/\d+/));
+    if (!valor) return;
+
+    let categoria = "Outros";
+    let tipo = -1;
+
+    if (texto.includes("vendi") || texto.includes("recebi")) {
+      categoria = "Vendas";
+      tipo = 1;
+    } else if (texto.includes("mercado")) categoria = "Mercado";
+    else if (texto.includes("gasolina")) categoria = "Gasolina";
+    else if (texto.includes("cigarro") || texto.includes("maço") || texto.includes("marlboro")) categoria = "Cigarro";
+    else if (texto.includes("adubo") || texto.includes("semente") || texto.includes("produção")) categoria = "Custo Produção";
+
+    saldo += valor * tipo;
+    dados.push({
+      desc: texto,
+      valor: valor * tipo,
+      categoria,
+      mes: new Date().getMonth() + 1
+    });
+
+    salvar();
+    render();
+    e.target.value = "";
+  }
+});
+
+render();
+</script>
+
+</body>
+</html>
